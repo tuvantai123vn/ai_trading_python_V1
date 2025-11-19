@@ -1,0 +1,129 @@
+/**
+ * Strategy Controller
+ */
+const Strategy = require('../models/Strategy');
+const StrategyService = require('../services/StrategyService');
+
+class StrategyController {
+  static async getStrategies(req, res, next) {
+    try {
+      const strategies = await Strategy.find({ userId: req.user.userId })
+        .populate('aiModelConfigId');
+      
+      res.json({
+        success: true,
+        data: strategies,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  static async getStrategy(req, res, next) {
+    try {
+      const strategy = await StrategyService.getStrategyWithAi(req.params.id);
+      
+      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(404).json({
+          success: false,
+          message: 'Strategy not found',
+        });
+      }
+      
+      res.json({
+        success: true,
+        data: strategy,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  static async createStrategy(req, res, next) {
+    try {
+      const strategy = await StrategyService.createStrategy(
+        req.user.userId,
+        req.body
+      );
+      
+      res.status(201).json({
+        success: true,
+        data: strategy,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  static async updateStrategy(req, res, next) {
+    try {
+      const strategy = await Strategy.findById(req.params.id);
+      
+      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(404).json({
+          success: false,
+          message: 'Strategy not found',
+        });
+      }
+      
+      Object.assign(strategy, req.body);
+      strategy.aiEnabled = true; // Luôn bật AI
+      await strategy.save();
+      
+      res.json({
+        success: true,
+        data: strategy,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  static async deleteStrategy(req, res, next) {
+    try {
+      const strategy = await Strategy.findById(req.params.id);
+      
+      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(404).json({
+          success: false,
+          message: 'Strategy not found',
+        });
+      }
+      
+      await strategy.deleteOne();
+      
+      res.json({
+        success: true,
+        message: 'Strategy deleted',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  static async simulateCompound(req, res, next) {
+    try {
+      const strategy = await Strategy.findById(req.params.id);
+      
+      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(404).json({
+          success: false,
+          message: 'Strategy not found',
+        });
+      }
+      
+      const { numTrades = 100, winRate = 0.6 } = req.body;
+      const result = StrategyService.simulateCompound(strategy, numTrades, winRate);
+      
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+module.exports = StrategyController;
+
