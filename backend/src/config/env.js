@@ -4,16 +4,29 @@
  */
 require('dotenv').config();
 
+// Debug: Log MongoDB URI source
+const mongodbUriFromEnv = process.env.MONGODB_URI;
+const mongodbUriDefault = 'mongodb+srv://admin:admin@node-products.o0dvpt9.mongodb.net/ai-trading-pro?authMechanism=DEFAULT';
+const mongodbUri = mongodbUriFromEnv || mongodbUriDefault;
+
+// Log để debug (ẩn password)
+if (mongodbUriFromEnv) {
+  console.log('[ENV] Using MONGODB_URI from .env file');
+} else {
+  console.log('[ENV] Using default MONGODB_URI from env.js');
+}
+console.log('[ENV] MongoDB URI:', mongodbUri.replace(/\/\/[^:]+:[^@]+@/, '//***:***@'));
+
 module.exports = {
   // MongoDB
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/ai-trading-pro',
+  mongodbUri,
   
   // JWT
   jwtSecret: process.env.JWT_SECRET || 'default-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   
   // Server
-  port: process.env.PORT || 5000,
+  port: process.env.PORT || 5001,
   nodeEnv: process.env.NODE_ENV || 'development',
   
   // Binance Testnet (DEMO)

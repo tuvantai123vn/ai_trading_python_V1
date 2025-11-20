@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ConfigProvider } from 'antd';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import MainLayout from './components/layout/MainLayout';
@@ -18,16 +18,20 @@ import StrategyDetailPage from './pages/Strategy/StrategyDetailPage';
 import NewOrderPage from './pages/Trading/NewOrderPage';
 import OpenPositionsPage from './pages/Trading/OpenPositionsPage';
 import HistoryPage from './pages/Trading/HistoryPage';
+import TradingInterfacePage from './pages/Trading/TradingInterfacePage';
+import BinanceStyleInterface from './pages/Trading/BinanceStyleInterface';
 import AiSignalsPage from './pages/AI/AiSignalsPage';
 import AiMetricsPage from './pages/AI/AiMetricsPage';
 import AcademyPage from './pages/Education/AcademyPage';
+import StatisticsPage from './pages/Statistics/StatisticsPage';
+import AccountManagementPage from './pages/Account/AccountManagementPage';
 
 function App() {
   return (
     <ErrorBoundary>
-      <ConfigProvider>
+      <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
@@ -99,6 +103,17 @@ function App() {
               />
               
               <Route
+                path="/trading"
+                element={
+                  <ProtectedRoute>
+                    <MainLayout>
+                      <Navigate to="/trading/open" replace />
+                    </MainLayout>
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
                 path="/trading/new"
                 element={
                   <ProtectedRoute>
@@ -126,6 +141,26 @@ function App() {
                   <ProtectedRoute>
                     <MainLayout>
                       <HistoryPage />
+                    </MainLayout>
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/trading/interface"
+                element={
+                  <ProtectedRoute>
+                    <BinanceStyleInterface />
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/ai"
+                element={
+                  <ProtectedRoute>
+                    <MainLayout>
+                      <Navigate to="/ai/signals" replace />
                     </MainLayout>
                   </ProtectedRoute>
                 }
@@ -163,10 +198,32 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              
+              <Route
+                path="/statistics"
+                element={
+                  <ProtectedRoute>
+                    <MainLayout>
+                      <StatisticsPage />
+                    </MainLayout>
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/account"
+                element={
+                  <ProtectedRoute>
+                    <MainLayout>
+                      <AccountManagementPage />
+                    </MainLayout>
+                  </ProtectedRoute>
+                }
+              />
             </Routes>
           </BrowserRouter>
         </AuthProvider>
-      </ConfigProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

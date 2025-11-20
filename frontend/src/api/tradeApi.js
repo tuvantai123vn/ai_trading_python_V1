@@ -20,5 +20,9 @@ export const tradeApi = {
   getStats: () => {
     return axiosClient.get('/trades/stats/summary');
   },
+  
+  getDetailedStats: () => {
+    return axiosClient.get('/trades/stats/detailed');
+  },
 };
 

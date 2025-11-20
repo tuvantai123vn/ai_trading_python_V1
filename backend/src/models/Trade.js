@@ -101,6 +101,20 @@ const tradeSchema = new mongoose.Schema(
     rawExchangeResponse: {
       type: mongoose.Schema.Types.Mixed,
     },
+    // Multiple orders support (chia nhỏ lệnh)
+    parentTradeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Trade',
+      default: null, // null = lệnh độc lập hoặc lệnh cha
+    },
+    orderIndex: {
+      type: Number,
+      default: 0, // Thứ tự lệnh con (0 = lệnh đầu tiên)
+    },
+    totalOrders: {
+      type: Number,
+      default: 1, // Tổng số lệnh trong nhóm
+    },
   },
   {
     timestamps: true,

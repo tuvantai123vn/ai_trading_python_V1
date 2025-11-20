@@ -86,18 +86,34 @@ class BinanceService {
    */
   static async getTickerPrice(symbol, mode = 'DEMO') {
     try {
+      if (!symbol) {
+        throw new Error('Symbol is required');
+      }
+      
       const config = this.getConfig(mode);
       const response = await axios.get(`${config.baseUrl}/fapi/v1/ticker/price`, {
         params: { symbol },
+        timeout: 5000, // 5 seconds timeout
       });
       
+      if (!response.data || !response.data.price) {
+        throw new Error(`Invalid ticker response for ${symbol}`);
+      }
+      
+      const price = parseFloat(response.data.price);
+      if (isNaN(price) || price <= 0) {
+        throw new Error(`Invalid price for ${symbol}: ${response.data.price}`);
+      }
+      
       return {
-        symbol: response.data.symbol,
-        price: parseFloat(response.data.price),
+        symbol: response.data.symbol || symbol,
+        price: price,
       };
     } catch (error) {
-      logger.error('Binance getTickerPrice error:', error.message);
-      throw new Error(`Failed to fetch ticker: ${error.message}`);
+      logger.error(`Binance getTickerPrice error for ${symbol}:`, error.message);
+      // Trả về giá mặc định thay vì throw để tránh crash job
+      // Job sẽ retry lần sau
+      throw new Error(`Failed to fetch ticker for ${symbol}: ${error.message}`);
     }
   }
   

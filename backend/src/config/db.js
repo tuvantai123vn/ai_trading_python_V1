@@ -8,8 +8,14 @@ const logger = require('../utils/logger');
 
 const connectDB = async () => {
   try {
+    // Log URI để debug (ẩn password)
+    const uriForLog = mongodbUri.replace(/\/\/[^:]+:[^@]+@/, '//***:***@');
+    logger.info(`Connecting to MongoDB: ${uriForLog}`);
+    
     const conn = await mongoose.connect(mongodbUri, {
-      // Mongoose 6+ không cần các options này nữa, nhưng giữ lại để tương thích
+      // Options cho MongoDB Atlas
+      serverSelectionTimeoutMS: 5000, // Timeout sau 5s
+      socketTimeoutMS: 45000,
     });
     
     logger.info(`MongoDB Connected: ${conn.connection.host}`);
@@ -26,6 +32,7 @@ const connectDB = async () => {
     return conn;
   } catch (error) {
     logger.error('MongoDB connection failed:', error);
+    logger.error(`Attempted URI: ${mongodbUri.replace(/\/\/[^:]+:[^@]+@/, '//***:***@')}`);
     process.exit(1);
   }
 };

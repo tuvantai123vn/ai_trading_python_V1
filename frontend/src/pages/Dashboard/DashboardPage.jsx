@@ -74,9 +74,9 @@ const DashboardPage = () => {
               title="Total PnL"
               value={stats?.totalPnL || 0}
               precision={2}
-              prefix="$"
-              valueStyle={{ color: (stats?.totalPnL || 0) >= 0 ? '#3f8600' : '#cf1322' }}
               prefix={(stats?.totalPnL || 0) >= 0 ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
+              valueStyle={{ color: (stats?.totalPnL || 0) >= 0 ? '#3f8600' : '#cf1322' }}
+              formatter={(value) => `$${value}`}
             />
           </Card>
         </Col>

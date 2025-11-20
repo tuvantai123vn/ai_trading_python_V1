@@ -45,14 +45,34 @@ app.use('/api/ai', aiRoutes);
 // Error handler (phải đặt cuối cùng)
 app.use(errorHandler);
 
+// Jobs
+const checkAndCloseTradesJob = require('./jobs/checkAndCloseTrades');
+const autoTradingJob = require('./jobs/autoTrading');
+const aiContinuousLearningJob = require('./jobs/aiContinuousLearning');
+
 // Connect DB và start server
 const startServer = async () => {
   try {
     await connectDB();
     
+    // Start jobs
+    checkAndCloseTradesJob.start();
+    autoTradingJob.start();
+    aiContinuousLearningJob.start();
+    
     app.listen(port, () => {
       logger.info(`Server running on port ${port}`);
       logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    }).on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        logger.error(`Port ${port} is already in use. Please:`);
+        logger.error(`1. Kill the process: lsof -ti:${port} | xargs kill -9`);
+        logger.error(`2. Or change PORT in .env file`);
+        process.exit(1);
+      } else {
+        logger.error('Server error:', err);
+        process.exit(1);
+      }
     });
   } catch (error) {
     logger.error('Failed to start server:', error);

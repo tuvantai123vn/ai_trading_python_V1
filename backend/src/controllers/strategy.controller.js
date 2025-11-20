@@ -21,12 +21,26 @@ class StrategyController {
   
   static async getStrategy(req, res, next) {
     try {
+      if (!req.params.id) {
+        return res.status(400).json({
+          success: false,
+          message: 'Strategy ID is required',
+        });
+      }
+      
       const strategy = await StrategyService.getStrategyWithAi(req.params.id);
       
-      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+      if (!strategy) {
         return res.status(404).json({
           success: false,
           message: 'Strategy not found',
+        });
+      }
+      
+      if (strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied',
         });
       }
       
@@ -35,6 +49,7 @@ class StrategyController {
         data: strategy,
       });
     } catch (error) {
+      console.error('Error in getStrategy:', error);
       next(error);
     }
   }
@@ -118,6 +133,79 @@ class StrategyController {
       res.json({
         success: true,
         data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  /**
+   * Bật/tắt auto trading
+   */
+  static async toggleAutoTrading(req, res, next) {
+    try {
+      const strategy = await Strategy.findById(req.params.id);
+      
+      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(404).json({
+          success: false,
+          message: 'Strategy not found',
+        });
+      }
+      
+      const { enabled, accountId, symbol, timeframe } = req.body;
+      
+      if (enabled !== undefined) {
+        strategy.autoTradingEnabled = enabled;
+      }
+      
+      if (accountId !== undefined) {
+        strategy.autoTradingAccountId = accountId;
+      }
+      
+      if (symbol !== undefined) {
+        strategy.autoTradingSymbol = symbol;
+      }
+      
+      if (timeframe !== undefined) {
+        strategy.autoTradingTimeframe = timeframe;
+      }
+      
+      await strategy.save();
+      
+      res.json({
+        success: true,
+        data: strategy,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  
+  /**
+   * Pause/Resume auto trading
+   */
+  static async pauseResume(req, res, next) {
+    try {
+      const strategy = await Strategy.findById(req.params.id);
+      
+      if (!strategy || strategy.userId.toString() !== req.user.userId.toString()) {
+        return res.status(404).json({
+          success: false,
+          message: 'Strategy not found',
+        });
+      }
+      
+      const { paused } = req.body;
+      
+      if (paused !== undefined) {
+        strategy.paused = paused;
+        await strategy.save();
+      }
+      
+      res.json({
+        success: true,
+        data: strategy,
       });
     } catch (error) {
       next(error);

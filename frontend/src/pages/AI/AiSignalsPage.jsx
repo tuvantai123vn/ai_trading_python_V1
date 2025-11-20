@@ -11,7 +11,7 @@ const AiSignalsPage = () => {
   const [symbols, setSymbols] = useState([]);
   const [selectedStrategy, setSelectedStrategy] = useState(null);
   const [selectedSymbol, setSelectedSymbol] = useState(null);
-  const [timeframe, setTimeframe] = useState('15m');
+  const [timeframe, setTimeframe] = useState('5m');
   const [signal, setSignal] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -88,10 +88,11 @@ const AiSignalsPage = () => {
             onChange={setTimeframe}
             style={{ width: 120 }}
           >
+            <Select.Option value="1m">1m</Select.Option>
+            <Select.Option value="3m">3m</Select.Option>
+            <Select.Option value="5m">5m</Select.Option>
             <Select.Option value="15m">15m</Select.Option>
             <Select.Option value="1h">1h</Select.Option>
-            <Select.Option value="4h">4h</Select.Option>
-            <Select.Option value="1d">1d</Select.Option>
           </Select>
 
           <Button type="primary" onClick={handleGetSignal} loading={loading}>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Form, Select, InputNumber, Button, Card, Alert, Space } from 'antd';
+import { Form, Select, InputNumber, Button, Card, Alert, Space, Statistic, Row, Col } from 'antd';
 import { tradeApi } from '../../api/tradeApi';
 import { strategyApi } from '../../api/strategyApi';
 import { accountApi } from '../../api/accountApi';
@@ -16,11 +16,64 @@ const NewOrderPage = () => {
   const [symbols, setSymbols] = useState([]);
   const [aiSignal, setAiSignal] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [estimatedAmount, setEstimatedAmount] = useState(0);
+  const [currentPrice, setCurrentPrice] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
     loadData();
   }, []);
+
+  // Tính toán số tiền đặt lệnh khi form thay đổi
+  useEffect(() => {
+    const calculateEstimatedAmount = async () => {
+      const strategyId = form.getFieldValue('strategyId');
+      const accountId = form.getFieldValue('exchangeAccountId');
+      const symbol = form.getFieldValue('symbol');
+
+      if (!strategyId || !accountId || !symbol) {
+        setEstimatedAmount(0);
+        setCurrentPrice(0);
+        return;
+      }
+
+      try {
+        const strategy = strategies.find(s => s._id === strategyId);
+        const account = accounts.find(a => a._id === accountId);
+
+        if (!strategy || !account) {
+          setEstimatedAmount(0);
+          return;
+        }
+
+        // Lấy giá hiện tại
+        const tickerRes = await marketApi.getTicker(symbol);
+        const price = tickerRes.data.price;
+        setCurrentPrice(price);
+
+        // Tính toán dựa trên risk per trade
+        const currentCapital = account.type === 'DEMO' ? account.balanceDemo : strategy.initialCapital;
+        const riskAmount = currentCapital * (strategy.riskPerTradePercent / 100);
+        
+        // Tính quantity dựa trên risk và SL
+        const stopLossDistance = price * (strategy.slPercent / 100);
+        const quantityWithoutLeverage = riskAmount / stopLossDistance;
+        const quantity = quantityWithoutLeverage * strategy.leverage;
+        
+        // Margin = entryPrice * quantity / leverage
+        const estimatedMargin = (price * quantity) / strategy.leverage;
+        setEstimatedAmount(estimatedMargin);
+      } catch (error) {
+        console.error('Error calculating estimated amount:', error);
+        setEstimatedAmount(0);
+      }
+    };
+
+    // Chỉ tính khi có đủ thông tin
+    if (strategies.length > 0 && accounts.length > 0) {
+      calculateEstimatedAmount();
+    }
+  }, [form.getFieldValue('strategyId'), form.getFieldValue('exchangeAccountId'), form.getFieldValue('symbol'), strategies, accounts]);
 
   const loadData = async () => {
     try {
@@ -168,6 +221,38 @@ const NewOrderPage = () => {
                 />
               )}
             </div>
+          </Card>
+        )}
+
+        {/* Hiển thị số tiền đặt lệnh */}
+        {form.getFieldValue('strategyId') && form.getFieldValue('exchangeAccountId') && (
+          <Card title="Thông Tin Lệnh" style={{ marginBottom: 16 }}>
+            <Row gutter={16}>
+              <Col span={8}>
+                <Statistic
+                  title="Số Tiền Đặt Lệnh (ước tính)"
+                  value={estimatedAmount}
+                  precision={2}
+                  prefix="$"
+                  valueStyle={{ color: '#1890ff', fontSize: '20px' }}
+                />
+              </Col>
+              <Col span={8}>
+                <Statistic
+                  title="Giá Hiện Tại"
+                  value={currentPrice}
+                  precision={2}
+                  prefix="$"
+                />
+              </Col>
+              <Col span={8}>
+                <Statistic
+                  title="Risk Per Trade"
+                  value={strategies.find(s => s._id === form.getFieldValue('strategyId'))?.riskPerTradePercent || 2}
+                  suffix="%"
+                />
+              </Col>
+            </Row>
           </Card>
         )}
 

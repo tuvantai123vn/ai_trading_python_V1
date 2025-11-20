@@ -88,6 +88,19 @@ class TradeController {
       next(error);
     }
   }
+
+  static async getDetailedStats(req, res, next) {
+    try {
+      const stats = await TradeService.getDetailedStats(req.user.userId);
+      
+      res.json({
+        success: true,
+        data: stats,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = TradeController;

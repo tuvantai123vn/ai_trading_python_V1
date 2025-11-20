@@ -27,5 +27,11 @@ export const strategyApi = {
       winRate,
     });
   },
+  toggleAutoTrading: (id, data) => {
+    return axiosClient.put(`/strategies/${id}/auto-trading`, data);
+  },
+  pauseResume: (id, paused) => {
+    return axiosClient.put(`/strategies/${id}/pause`, { paused });
+  },
 };
 

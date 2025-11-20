@@ -65,10 +65,20 @@ class AiService {
    */
   static async getFeatures(symbol, timeframe) {
     try {
-      // Lấy klines từ Binance
-      const klines = await BinanceService.getKlines(symbol, timeframe, 100);
+      // Điều chỉnh số lượng klines dựa trên timeframe
+      // Timeframe nhỏ (1m, 3m, 5m) cần ít klines hơn để phân tích nhanh
+      let limit = 100;
+      if (timeframe === '1m' || timeframe === '3m') {
+        limit = 50; // Chỉ cần 50 nến cho timeframe rất nhỏ
+      } else if (timeframe === '5m') {
+        limit = 60; // 60 nến cho 5m (5 phút x 60 = 5 giờ data)
+      }
       
-      if (klines.length < 50) {
+      // Lấy klines từ Binance
+      const klines = await BinanceService.getKlines(symbol, timeframe, limit);
+      
+      const minRequired = timeframe === '1m' || timeframe === '3m' ? 30 : 50;
+      if (klines.length < minRequired) {
         throw new Error('Not enough market data');
       }
       
@@ -190,7 +200,7 @@ class AiService {
    * Lấy AI signal cho symbol/timeframe
    * Đây là endpoint chính cho AI prediction
    */
-  static async getSignal(strategyId, symbol, timeframe = '15m') {
+  static async getSignal(strategyId, symbol, timeframe = '5m') {
     try {
       // Lấy AI config
       const aiConfig = await AiModelConfig.findOne({ strategyId });
@@ -351,25 +361,74 @@ class AiService {
   }
   
   /**
-   * Self-correction: điều chỉnh minConfidence dựa trên accuracy
+   * Self-correction: điều chỉnh strategy parameters dựa trên performance
+   * AI tự động cập nhật strategy để tối ưu hiệu suất
    */
   static async selfCorrect(strategyId) {
     try {
+      const Strategy = require('../models/Strategy');
       const metric = await AiRunMetric.findOne({ strategyId, window: '30d' });
       if (!metric || metric.totalTrades < 20) {
         return; // Chưa đủ data
       }
       
-      // Nếu accuracy thấp, tăng minConfidence
+      const strategy = await Strategy.findById(strategyId);
+      const aiConfig = await AiModelConfig.findOne({ strategyId });
+      
+      if (!strategy || !aiConfig) {
+        return;
+      }
+
+      let updated = false;
+
+      // 1. Điều chỉnh minConfidence dựa trên accuracy
       if (metric.accuracy < 0.5) {
-        const aiConfig = await AiModelConfig.findOne({ strategyId });
-        if (aiConfig) {
-          const newMinConfidence = Math.min(0.9, aiConfig.minConfidenceToTrade + 0.05);
-          aiConfig.minConfidenceToTrade = newMinConfidence;
-          await aiConfig.save();
-          
-          logger.warn(`AI Self-correction: Increased minConfidence to ${newMinConfidence} for strategy ${strategyId}`);
-        }
+        const newMinConfidence = Math.min(0.9, aiConfig.minConfidenceToTrade + 0.05);
+        aiConfig.minConfidenceToTrade = newMinConfidence;
+        updated = true;
+        logger.warn(`AI Self-correction: Increased minConfidence to ${newMinConfidence} (accuracy: ${metric.accuracy.toFixed(2)})`);
+      } else if (metric.accuracy > 0.7 && metric.totalTrades > 50) {
+        // Nếu accuracy cao, có thể giảm minConfidence để có nhiều cơ hội hơn
+        const newMinConfidence = Math.max(0.5, aiConfig.minConfidenceToTrade - 0.02);
+        aiConfig.minConfidenceToTrade = newMinConfidence;
+        updated = true;
+        logger.info(`AI Self-correction: Decreased minConfidence to ${newMinConfidence} (accuracy: ${metric.accuracy.toFixed(2)})`);
+      }
+
+      // 2. Điều chỉnh risk per trade dựa trên win rate
+      if (metric.winRate < 0.45 && strategy.riskPerTradePercent > 1) {
+        // Win rate thấp, giảm risk
+        strategy.riskPerTradePercent = Math.max(1, strategy.riskPerTradePercent - 0.5);
+        updated = true;
+        logger.warn(`AI Self-correction: Decreased risk to ${strategy.riskPerTradePercent}% (winRate: ${metric.winRate.toFixed(2)})`);
+      } else if (metric.winRate > 0.65 && strategy.riskPerTradePercent < 3) {
+        // Win rate cao, có thể tăng risk một chút
+        strategy.riskPerTradePercent = Math.min(3, strategy.riskPerTradePercent + 0.5);
+        updated = true;
+        logger.info(`AI Self-correction: Increased risk to ${strategy.riskPerTradePercent}% (winRate: ${metric.winRate.toFixed(2)})`);
+      }
+
+      // 3. Điều chỉnh TP/SL ratio dựa trên avgError
+      if (metric.avgError > 2 && strategy.tpPercent > strategy.slPercent * 1.2) {
+        // Error cao, giảm TP để đóng lệnh sớm hơn
+        strategy.tpPercent = Math.max(strategy.slPercent, strategy.tpPercent - 0.2);
+        updated = true;
+        logger.warn(`AI Self-correction: Decreased TP to ${strategy.tpPercent}% (avgError: ${metric.avgError.toFixed(2)})`);
+      }
+
+      // 4. Điều chỉnh AI parameters dựa trên performance
+      if (metric.accuracy < 0.5) {
+        // Tăng RSI thresholds để conservative hơn
+        aiConfig.parameters.rsiOversold = Math.max(20, aiConfig.parameters.rsiOversold - 5);
+        aiConfig.parameters.rsiOverbought = Math.min(80, aiConfig.parameters.rsiOverbought + 5);
+        updated = true;
+        logger.warn(`AI Self-correction: Adjusted RSI thresholds (${aiConfig.parameters.rsiOversold}/${aiConfig.parameters.rsiOverbought})`);
+      }
+
+      if (updated) {
+        await aiConfig.save();
+        await strategy.save();
+        logger.info(`AI Self-correction completed for strategy ${strategyId}`);
       }
     } catch (error) {
       logger.error('AiService selfCorrect error:', error);

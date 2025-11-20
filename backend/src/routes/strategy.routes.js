@@ -11,6 +11,8 @@ router.post('/', StrategyController.createStrategy);
 router.put('/:id', StrategyController.updateStrategy);
 router.delete('/:id', StrategyController.deleteStrategy);
 router.post('/:id/simulate-compound', StrategyController.simulateCompound);
+router.put('/:id/auto-trading', StrategyController.toggleAutoTrading);
+router.put('/:id/pause', StrategyController.pauseResume);
 
 module.exports = router;
 

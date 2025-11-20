@@ -4,12 +4,13 @@
 const AiService = require('../services/AiService');
 const AiSample = require('../models/AiSample');
 const AiRunMetric = require('../models/AiRunMetric');
+const AiModelConfig = require('../models/AiModelConfig');
 const Strategy = require('../models/Strategy');
 
 class AiController {
   static async getSimpleSignal(req, res, next) {
     try {
-      const { strategyId, symbol, timeframe = '15m' } = req.query;
+      const { strategyId, symbol, timeframe = '5m' } = req.query;
       
       if (!strategyId || !symbol) {
         return res.status(400).json({
@@ -159,6 +160,53 @@ class AiController {
         data: samples,
       });
     } catch (error) {
+      next(error);
+    }
+  }
+  
+  static async getModelConfigs(req, res, next) {
+    try {
+      const { strategyId } = req.query;
+      
+      let query = {};
+      
+      // Nếu có strategyId, lấy model của strategy đó
+      if (strategyId) {
+        const strategy = await Strategy.findById(strategyId);
+        if (!strategy) {
+          return res.json({
+            success: true,
+            data: [], // Trả về empty array thay vì 404
+          });
+        }
+        if (strategy.userId.toString() !== req.user.userId.toString()) {
+          return res.status(403).json({
+            success: false,
+            message: 'Access denied',
+          });
+        }
+        query.strategyId = strategyId;
+      } else {
+        // Lấy tất cả models của user (qua strategies)
+        const strategies = await Strategy.find({ userId: req.user.userId });
+        if (strategies.length === 0) {
+          return res.json({
+            success: true,
+            data: [],
+          });
+        }
+        const strategyIds = strategies.map(s => s._id);
+        query.strategyId = { $in: strategyIds };
+      }
+      
+      const models = await AiModelConfig.find(query).populate('strategyId');
+      
+      res.json({
+        success: true,
+        data: models || [],
+      });
+    } catch (error) {
+      console.error('Error in getModelConfigs:', error);
       next(error);
     }
   }

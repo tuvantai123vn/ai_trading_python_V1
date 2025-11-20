@@ -77,6 +77,36 @@ const strategySchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Auto Trading Settings
+    autoTradingEnabled: {
+      type: Boolean,
+      default: false, // Mặc định tắt, user phải bật
+    },
+    paused: {
+      type: Boolean,
+      default: false, // Tạm dừng auto trading
+    },
+    // Account để dùng cho auto trading
+    autoTradingAccountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ExchangeAccount',
+    },
+    // Symbol để auto trade (nếu để trống thì trade tất cả trong symbolList)
+    autoTradingSymbol: {
+      type: String,
+      default: null, // null = trade tất cả symbols trong symbolList
+    },
+    // Timeframe để check signal
+    autoTradingTimeframe: {
+      type: String,
+      default: '5m',
+    },
+    // Chế độ auto trading: 'manual', 'ai_signal', 'ai_continuous'
+    autoTradingMode: {
+      type: String,
+      default: 'manual',
+      enum: ['manual', 'ai_signal', 'ai_continuous'],
+    },
   },
   {
     timestamps: true,

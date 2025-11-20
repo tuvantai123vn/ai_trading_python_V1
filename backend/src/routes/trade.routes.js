@@ -10,6 +10,7 @@ router.get('/history', TradeController.getHistory);
 router.post('/open', TradeController.openTrade);
 router.post('/:id/close', TradeController.closeTrade);
 router.get('/stats/summary', TradeController.getStats);
+router.get('/stats/detailed', TradeController.getDetailedStats);
 
 module.exports = router;
 

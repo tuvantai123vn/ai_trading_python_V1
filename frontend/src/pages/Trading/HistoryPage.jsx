@@ -40,14 +40,24 @@ const HistoryPage = () => {
       title: 'Entry Price',
       dataIndex: 'entryPrice',
       key: 'entryPrice',
-      render: (value) => `$${value.toFixed(2)}`,
+      render: (value) => `$${value?.toFixed(2) || '0.00'}`,
+    },
+    {
+      title: 'Quantity',
+      dataIndex: 'qty',
+      key: 'qty',
+      render: (value) => value?.toFixed(4) || '0',
     },
     {
       title: 'PnL',
       dataIndex: 'pnl',
       key: 'pnl',
       render: (value) => (
-        <span style={{ color: value >= 0 ? 'green' : 'red' }}>
+        <span style={{ 
+          color: value >= 0 ? '#52c41a' : '#ff4d4f',
+          fontWeight: 'bold',
+          fontSize: '14px'
+        }}>
           ${value?.toFixed(2) || '0.00'}
         </span>
       ),
@@ -57,10 +67,39 @@ const HistoryPage = () => {
       dataIndex: 'pnlPercent',
       key: 'pnlPercent',
       render: (value) => (
-        <span style={{ color: value >= 0 ? 'green' : 'red' }}>
+        <span style={{ 
+          color: value >= 0 ? '#52c41a' : '#ff4d4f',
+          fontWeight: 'bold'
+        }}>
           {value?.toFixed(2) || '0.00'}%
         </span>
       ),
+    },
+    {
+      title: 'Open Time',
+      dataIndex: 'openTime',
+      key: 'openTime',
+      render: (time) => time ? new Date(time).toLocaleString() : '-',
+    },
+    {
+      title: 'Close Time',
+      dataIndex: 'closeTime',
+      key: 'closeTime',
+      render: (time) => time ? new Date(time).toLocaleString() : '-',
+    },
+    {
+      title: 'Duration',
+      key: 'duration',
+      render: (_, record) => {
+        if (!record.openTime || !record.closeTime) return '-';
+        const duration = new Date(record.closeTime) - new Date(record.openTime);
+        const minutes = Math.floor(duration / 60000);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        if (days > 0) return `${days}d ${hours % 24}h`;
+        if (hours > 0) return `${hours}h ${minutes % 60}m`;
+        return `${minutes}m`;
+      },
     },
     {
       title: 'AI Direction',
@@ -69,16 +108,22 @@ const HistoryPage = () => {
       render: (dir) => dir && <Tag>{dir}</Tag>,
     },
     {
+      title: 'AI Confidence',
+      dataIndex: 'aiConfidence',
+      key: 'aiConfidence',
+      render: (value) => value ? `${(value * 100).toFixed(0)}%` : '-',
+    },
+    {
       title: 'AI Correct',
       key: 'aiCorrect',
       render: (_, record) => {
-        if (!record.aiDirection || record.aiDirection === 'NO_TRADE') {
+        if (!record.aiDirection || record.aiDirection === 'NO_TRADE' || !record.pnl) {
           return '-';
         }
         const isCorrect = 
           (record.aiDirection === 'LONG' && record.pnl > 0) ||
           (record.aiDirection === 'SHORT' && record.pnl > 0);
-        return <Tag color={isCorrect ? 'green' : 'red'}>{isCorrect ? 'Yes' : 'No'}</Tag>;
+        return <Tag color={isCorrect ? 'green' : 'red'}>{isCorrect ? '✓' : '✗'}</Tag>;
       },
     },
     {

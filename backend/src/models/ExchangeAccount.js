@@ -35,6 +35,11 @@ const exchangeAccountSchema = new mongoose.Schema(
       type: Number,
       default: 10000, // Mặc định 10,000 USDT demo
     },
+    // Số dư ban đầu (không thay đổi, để tính toán PnL)
+    initialBalance: {
+      type: Number,
+      default: 10000, // Mặc định 10,000 USDT demo
+    },
     // Metadata
     lastSyncAt: {
       type: Date,

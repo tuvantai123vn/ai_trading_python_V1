@@ -52,12 +52,31 @@ const OpenPositionsPage = () => {
       title: 'Entry Price',
       dataIndex: 'entryPrice',
       key: 'entryPrice',
-      render: (value) => `$${value.toFixed(2)}`,
+      render: (value) => `$${value?.toFixed(2) || '0.00'}`,
+    },
+    {
+      title: 'TP Price',
+      dataIndex: 'tpPrice',
+      key: 'tpPrice',
+      render: (value) => value ? `$${value.toFixed(2)}` : '-',
+    },
+    {
+      title: 'SL Price',
+      dataIndex: 'slPrice',
+      key: 'slPrice',
+      render: (value) => value ? `$${value.toFixed(2)}` : '-',
     },
     {
       title: 'Quantity',
       dataIndex: 'qty',
       key: 'qty',
+      render: (value) => value?.toFixed(4) || '0',
+    },
+    {
+      title: 'Leverage',
+      dataIndex: 'leverage',
+      key: 'leverage',
+      render: (value) => `${value}x`,
     },
     {
       title: 'AI Direction',
@@ -69,7 +88,13 @@ const OpenPositionsPage = () => {
       title: 'AI Confidence',
       dataIndex: 'aiConfidence',
       key: 'aiConfidence',
-      render: (value) => value && `${(value * 100).toFixed(0)}%`,
+      render: (value) => value ? `${(value * 100).toFixed(0)}%` : '-',
+    },
+    {
+      title: 'Open Time',
+      dataIndex: 'openTime',
+      key: 'openTime',
+      render: (time) => time ? new Date(time).toLocaleString() : '-',
     },
     {
       title: 'Mode',
